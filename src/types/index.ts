@@ -1,4 +1,14 @@
-export type TabId = 'home' | 'materials' | 'troubleshooting' | 'orders' | 'bugs'
+export type TabId = 'home' | 'materials' | 'troubleshooting' | 'orders' | 'bugs' | 'admin'
+
+export type UserRole = 'user' | 'admin'
+
+export interface AuthUser {
+  id: string
+  username: string
+  name: string
+  role: UserRole
+  createdAt: string
+}
 
 export type MaterialUseCase = 'prototype' | 'mechanical' | 'outdoor' | 'flexible'
 
@@ -25,13 +35,21 @@ export type OrderStatus = 'Новий' | 'В роботі' | 'Готово'
 
 export interface PrintOrder {
   id: string
+  userId?: string
   customerName: string
   contact: string
   partName: string
   fileName: string
+  storedFileName?: string
+  fileSizeBytes?: number
+  dimensionsMm?: string
   materialId: string
+  color?: string
+  infillPercent?: number
+  notes?: string
   estimatedGrams: number
   quantity: number
+  discountPercent?: number
   totalPriceUah: number
   status: OrderStatus
   createdAt: string
@@ -48,5 +66,6 @@ export interface BugReport {
   status: BugStatus
   description: string
   reporter: string
+  assignedTo?: string
   createdAt: string
 }

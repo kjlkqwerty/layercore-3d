@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bug, CheckCircle2 } from 'lucide-react'
+import { Bug, CheckCircle2, ClipboardCheck, Trash2 } from 'lucide-react'
 import type { BugReport, BugSeverity, BugStatus } from '../types'
 
 interface BugTrackerViewProps {
@@ -12,15 +12,23 @@ interface BugTrackerViewProps {
     reporter: string
   }) => Promise<BugReport>
   onChangeStatus: (bugId: string, status: BugStatus) => Promise<void>
+  onClaimBug: (bugId: string) => Promise<void>
+  onDeleteBug: (bugId: string) => Promise<void>
 }
 
 const STATUS_STYLE: Record<BugStatus, string> = {
-  Новий: 'bg-cyan-50 text-cyan-700',
-  'В роботі': 'bg-orange-50 text-orange-700',
-  Вирішено: 'bg-emerald-50 text-emerald-700',
+  Новий: 'bg-sky-500/15 text-sky-400',
+  'В роботі': 'bg-orange-500/15 text-orange-400',
+  Вирішено: 'bg-emerald-500/15 text-emerald-500',
 }
 
-export function BugTrackerView({ bugs, onCreateBug, onChangeStatus }: BugTrackerViewProps) {
+export function BugTrackerView({
+  bugs,
+  onCreateBug,
+  onChangeStatus,
+  onClaimBug,
+  onDeleteBug,
+}: BugTrackerViewProps) {
   const [title, setTitle] = useState('')
   const [module, setModule] = useState('Форма замовлень')
   const [severity, setSeverity] = useState<BugSeverity>('Середня')
@@ -43,7 +51,7 @@ export function BugTrackerView({ bugs, onCreateBug, onChangeStatus }: BugTracker
         reporter: reporter.trim() || 'Користувач',
       })
 
-      setNotice(`Повідомлення про помилку ${created.id} збережено!`)
+      setNotice(`Помилку ${created.id} збережено!`)
       setTitle('')
       setDescription('')
       setTimeout(() => setNotice(null), 4000)
@@ -57,21 +65,26 @@ export function BugTrackerView({ bugs, onCreateBug, onChangeStatus }: BugTracker
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Прийом помилок у програмному забезпеченні</h2>
-        <p className="text-sm text-slate-600">
-          Повідомте про збій на сайті, у боті або слайсері — заявка збережеться на сервері.
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--lc-accent)]">
+          Контроль якості ПЗ
+        </span>
+        <h2 className="font-display mt-1 text-xl sm:text-2xl font-semibold text-[var(--lc-text)]">
+          Помилки в ПЗ
+        </h2>
+        <p className="mt-1 text-sm text-[var(--lc-text-muted)]">
+          Вхідні баг-репорти від користувачів, зміна статусів та зняття задач.
         </p>
       </div>
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-500 animate-pop-in">
+          <CheckCircle2 className="h-4 w-4" />
           {notice}
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-500 animate-pop-in">
           {error}
         </div>
       )}
@@ -79,32 +92,36 @@ export function BugTrackerView({ bugs, onCreateBug, onChangeStatus }: BugTracker
       <div className="grid gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 space-y-3.5"
+          className="lc-card lg:col-span-5 rounded-2xl p-5 space-y-3.5"
         >
-          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <Bug className="h-4 w-4 text-rose-600" />
-            Повідомити про помилку в ПЗ
+          <h3 className="text-sm font-bold text-[var(--lc-text)] flex items-center gap-2">
+            <Bug className="h-4 w-4 text-rose-500" />
+            Додати помилку
           </h3>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Суть помилки *</label>
+            <label className="block text-xs font-semibold text-[var(--lc-text)] mb-1">
+              Суть помилки *
+            </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Напр. Не відкривається форма замовлення"
-              className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-orange-400 focus:outline-none"
+              placeholder="Не відкривається форма замовлення"
+              className="lc-input w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Модуль ПЗ</label>
+              <label className="block text-xs font-semibold text-[var(--lc-text)] mb-1">
+                Модуль ПЗ
+              </label>
               <select
                 value={module}
                 onChange={(e) => setModule(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-orange-400 focus:outline-none"
+                className="lc-input w-full rounded-xl px-2.5 py-2 text-xs"
               >
                 <option value="Форма замовлень">Форма замовлень</option>
                 <option value="Підбір пластику">Підбір пластику</option>
@@ -113,11 +130,13 @@ export function BugTrackerView({ bugs, onCreateBug, onChangeStatus }: BugTracker
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Важливість</label>
+              <label className="block text-xs font-semibold text-[var(--lc-text)] mb-1">
+                Важливість
+              </label>
               <select
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as BugSeverity)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-orange-400 focus:outline-none"
+                className="lc-input w-full rounded-xl px-2.5 py-2 text-xs"
               >
                 <option value="Висока">Висока</option>
                 <option value="Середня">Середня</option>
@@ -127,74 +146,112 @@ export function BugTrackerView({ bugs, onCreateBug, onChangeStatus }: BugTracker
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Ваше ім’я</label>
+            <label className="block text-xs font-semibold text-[var(--lc-text)] mb-1">
+              Автор
+            </label>
             <input
               type="text"
               value={reporter}
               onChange={(e) => setReporter(e.target.value)}
               placeholder="Опціонально"
-              className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-orange-400 focus:outline-none"
+              className="lc-input w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Опис помилки *</label>
+            <label className="block text-xs font-semibold text-[var(--lc-text)] mb-1">
+              Опис *
+            </label>
             <textarea
               required
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Опишіть, що саме працює неправильно..."
-              className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-orange-400 focus:outline-none"
+              placeholder="Що саме працює неправильно..."
+              className="lc-input w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-60 cursor-pointer"
+            className="lc-btn-primary w-full rounded-xl py-2.5 text-xs font-semibold disabled:opacity-60 cursor-pointer"
           >
-            {submitting ? 'Надсилання...' : 'Надіслати помилку'}
+            {submitting ? 'Надсилання...' : 'Зберегти помилку'}
           </button>
         </form>
 
         <div className="lg:col-span-7 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Зареєстровані помилки ({bugs.length})
+          <h3 className="text-sm font-bold text-[var(--lc-text)]">
+            Вхідні помилки ({bugs.length})
           </h3>
+          {bugs.length === 0 && (
+            <div className="lc-card rounded-2xl p-6 text-center text-xs text-[var(--lc-text-muted)]">
+              Відкритих помилок немає.
+            </div>
+          )}
           {bugs.map((bug) => (
             <article
               key={bug.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 space-y-2"
+              className="lc-card lc-card-interactive rounded-2xl p-4 space-y-2.5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-slate-900">{bug.id}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[bug.status]}`}>
+                    <span className="font-mono text-xs font-bold text-[var(--lc-text)]">
+                      {bug.id}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[bug.status]}`}
+                    >
                       {bug.status}
                     </span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">
+                    <span className="rounded bg-[var(--lc-surface-2)] border border-[var(--lc-border)] px-2 py-0.5 text-[11px] text-[var(--lc-text-muted)]">
                       {bug.module}
                     </span>
-                    <span className="text-[11px] text-slate-500">• {bug.severity}</span>
+                    <span className="text-[11px] text-[var(--lc-text-subtle)]">
+                      • {bug.severity}
+                    </span>
+                    {bug.assignedTo && (
+                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-500">
+                        Взяв: {bug.assignedTo}
+                      </span>
+                    )}
                   </div>
-                  <h4 className="text-sm font-semibold text-slate-900">{bug.title}</h4>
+                  <h4 className="text-sm font-bold text-[var(--lc-text)]">{bug.title}</h4>
                 </div>
 
-                <select
-                  value={bug.status}
-                  onChange={(e) => void onChangeStatus(bug.id, e.target.value as BugStatus)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700"
-                >
-                  <option value="Новий">Новий</option>
-                  <option value="В роботі">В роботі</option>
-                  <option value="Вирішено">Вирішено</option>
-                </select>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void onClaimBug(bug.id)}
+                    className="lc-btn-ghost inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                  >
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                    Взяти собі
+                  </button>
+                  <select
+                    value={bug.status}
+                    onChange={(e) => void onChangeStatus(bug.id, e.target.value as BugStatus)}
+                    className="lc-input rounded-lg px-2 py-1 text-[11px]"
+                  >
+                    <option value="Новий">Новий</option>
+                    <option value="В роботі">В роботі</option>
+                    <option value="Вирішено">Вирішено</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void onDeleteBug(bug.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-500 hover:text-white transition cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Забрати
+                  </button>
+                </div>
               </div>
 
-              <p className="text-xs text-slate-600">{bug.description}</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-[var(--lc-text-muted)]">{bug.description}</p>
+              <p className="text-[11px] text-[var(--lc-text-subtle)]">
                 Від: {bug.reporter} • {bug.createdAt}
               </p>
             </article>
